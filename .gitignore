@@ -1,0 +1,11 @@
+# Executable
+/syspulse
+
+# Build artifacts
+*.o
+*.out
+build/
+
+# Debug artifacts
+*.core
+core
