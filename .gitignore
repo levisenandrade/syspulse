@@ -3,6 +3,7 @@
 
 # Build artifacts
 *.o
+*.d
 *.out
 build/
 
