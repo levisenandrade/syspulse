@@ -1,6 +1,6 @@
 #include <stdio.h>
 #include <string.h>
-#include "memory.h"
+#include "meminfo.h"
 
 int get_memory(MemoryInfo *memory) {
     if (memory == NULL) {
