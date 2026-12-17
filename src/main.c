@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include "uptime.h"
 #include "meminfo.h"
+#include "cpuinfo.h"
 
 #define KIB_PER_GIB 1048576.0
 
