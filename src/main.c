@@ -51,9 +51,17 @@ int main(void) {
 
     printf("  Physical cores: %u\n",
            cpu.physical_cores);
-
-    printf("  Usage:          %.2f%%\n",
-           cpu_usage.usage_percent);
+    
+    printf("  Total Usage:    %.2f%%\n",
+           cpu_usage.total_usage);
+    
+    printf("  Per-CPU Usage\n");
+    
+    for (unsigned int i = 0; i < cpu_usage.cpu_count; i++) {
+        printf("    CPU %-2u: %.2f%%\n",
+               i,
+               cpu_usage.cpu_usage[i]);
+    }
 
     printf("\nMEMORY\n");
 
