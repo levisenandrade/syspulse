@@ -10,12 +10,17 @@ int main(void) {
 
     UptimeInfo uptime;
     MemoryInfo memory;
+    CPUInfo cpu;
 
     if (get_uptime(&uptime) != 0) {
         return 1;
     }
 
     if (get_memory(&memory) != 0) {
+        return 1;
+    }
+
+    if (get_cpu_info(&cpu) != 0) {
         return 1;
     }
 
@@ -26,6 +31,20 @@ int main(void) {
            uptime.hours,
            uptime.minutes,
            uptime.seconds);
+
+    printf("\nCPU\n");
+
+    printf("  Vendor:         %s\n",
+           cpu.vendor[0] != '\0' ? cpu.vendor : "Unknown");
+
+    printf("  Model:          %s\n",
+           cpu.model[0] != '\0' ? cpu.model : "Unknown");
+
+    printf("  Logical CPUs:   %u\n",
+           cpu.logical_cpus);
+
+    printf("  Physical cores: %u\n",
+           cpu.physical_cores);
 
     printf("\nMEMORY\n");
 
