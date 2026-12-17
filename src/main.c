@@ -2,6 +2,7 @@
 #include "uptime.h"
 #include "meminfo.h"
 #include "cpuinfo.h"
+#include "cpu_usage.h"
 
 #define KIB_PER_GIB 1048576.0
 
@@ -11,6 +12,7 @@ int main(void) {
     UptimeInfo uptime;
     MemoryInfo memory;
     CPUInfo cpu;
+    CPUUsage cpu_usage;
 
     if (get_uptime(&uptime) != 0) {
         return 1;
@@ -21,6 +23,10 @@ int main(void) {
     }
 
     if (get_cpu_info(&cpu) != 0) {
+        return 1;
+    }
+
+    if (get_cpu_usage(&cpu_usage) != 0) {
         return 1;
     }
 
@@ -45,6 +51,9 @@ int main(void) {
 
     printf("  Physical cores: %u\n",
            cpu.physical_cores);
+
+    printf("  Usage:          %.2f%%\n",
+           cpu_usage.usage_percent);
 
     printf("\nMEMORY\n");
 
