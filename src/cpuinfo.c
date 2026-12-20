@@ -1,6 +1,5 @@
 #include <stdio.h>
 #include <string.h>
-
 #include "cpuinfo.h"
 
 #define MAX_CPU_ENTRIES 4096
@@ -9,6 +8,22 @@ typedef struct {
     unsigned int physical_id;
     unsigned int core_id;
 } CoreEntry;
+
+static void add_core(CoreEntry *cores, unsigned int *count,
+                     unsigned int physical_id, unsigned int core_id) {
+    for (unsigned int i = 0; i < *count; i++) {
+        if (cores[i].physical_id == physical_id &&
+            cores[i].core_id == core_id) {
+            return;
+        }
+    }
+
+    if (*count < MAX_CPU_ENTRIES) {
+        cores[*count].physical_id = physical_id;
+        cores[*count].core_id = core_id;
+        (*count)++;
+    }
+}
 
 int get_cpu_info(CPUInfo *cpu) {
     if (cpu == NULL) {
@@ -58,21 +73,7 @@ int get_cpu_info(CPUInfo *cpu) {
 
         if (line[0] == '\n') {
             if (has_physical_id && has_core_id) {
-                int already_found = 0;
-
-                for (unsigned int i = 0; i < core_count; i++) {
-                    if (cores[i].physical_id == physical_id &&
-                        cores[i].core_id == core_id) {
-                        already_found = 1;
-                        break;
-                    }
-                }
-
-                if (!already_found && core_count < MAX_CPU_ENTRIES) {
-                    cores[core_count].physical_id = physical_id;
-                    cores[core_count].core_id = core_id;
-                    core_count++;
-                }
+                add_core(cores, &core_count, physical_id, core_id);
             }
 
             has_physical_id = 0;
@@ -80,24 +81,8 @@ int get_cpu_info(CPUInfo *cpu) {
         }
     }
 
-    /* Process the final CPU entry if the file
-       does not end with a blank line. */
     if (has_physical_id && has_core_id) {
-        int already_found = 0;
-
-        for (unsigned int i = 0; i < core_count; i++) {
-            if (cores[i].physical_id == physical_id &&
-                cores[i].core_id == core_id) {
-                already_found = 1;
-                break;
-            }
-        }
-
-        if (!already_found && core_count < MAX_CPU_ENTRIES) {
-            cores[core_count].physical_id = physical_id;
-            cores[core_count].core_id = core_id;
-            core_count++;
-        }
+        add_core(cores, &core_count, physical_id, core_id);
     }
 
     int read_error = ferror(file);
@@ -109,7 +94,8 @@ int get_cpu_info(CPUInfo *cpu) {
         return -1;
     }
 
-    cpu->physical_cores = core_count;
+    cpu->physical_cores = core_count > 0 ? core_count
+                                         : cpu->logical_cpus;
 
     return 0;
 }
