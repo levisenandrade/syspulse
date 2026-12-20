@@ -1,20 +1,8 @@
 #include <stdio.h>
 #include <stdint.h>
 #include <string.h>
-#include <unistd.h>
 
 #include "cpu_usage.h"
-
-typedef struct {
-    uint64_t total;
-    uint64_t idle;
-} CPUStats;
-
-typedef struct {
-    CPUStats total;
-    CPUStats logical[MAX_LOGICAL_CPUS];
-    unsigned int count;
-} CPUData;
 
 static int read_cpu_stats(CPUData *data) {
     if (data == NULL) {
@@ -105,16 +93,15 @@ static int read_cpu_stats(CPUData *data) {
 }
 
 static double calculate_usage(CPUStats first, CPUStats second) {
-    if (second.total <= first.total ||
-        second.idle < first.idle) {
+    if (second.total < first.total || second.idle < first.idle) {
         return -1.0;
     }
 
     uint64_t total_delta = second.total - first.total;
     uint64_t idle_delta = second.idle - first.idle;
 
-    if (idle_delta > total_delta) {
-        return -1.0;
+    if (total_delta == 0 || idle_delta > total_delta) {
+        return 0.0;
     }
 
     uint64_t busy_delta = total_delta - idle_delta;
@@ -122,49 +109,50 @@ static double calculate_usage(CPUStats first, CPUStats second) {
     return ((double) busy_delta / (double) total_delta) * 100.0;
 }
 
-int get_cpu_usage(CPUUsage *usage) {
-    if (usage == NULL) {
+void cpu_monitor_init(CPUMonitor *monitor) {
+    if (monitor != NULL) {
+        *monitor = (CPUMonitor){0};
+    }
+}
+
+int cpu_monitor_update(CPUMonitor *monitor, CPUUsage *usage) {
+    if (monitor == NULL || usage == NULL) {
         return -1;
     }
 
-    CPUData first;
-    CPUData second;
+    CPUData current;
 
-    if (read_cpu_stats(&first) != 0) {
-        return -1;
-    }
-
-    sleep(1);
-
-    if (read_cpu_stats(&second) != 0) {
-        return -1;
-    }
-
-    double total_usage = calculate_usage(first.total, second.total);
-
-    if (total_usage < 0.0) {
-        fprintf(stderr, "Failed to calculate total CPU usage.\n");
+    if (read_cpu_stats(&current) != 0) {
         return -1;
     }
 
     *usage = (CPUUsage){0};
+    usage->cpu_count = current.count;
+
+    if (!monitor->has_prev) {
+        monitor->prev = current;
+        monitor->has_prev = 1;
+        return 0;
+    }
+
+    double total_usage = calculate_usage(monitor->prev.total,
+                                         current.total);
+
+    if (total_usage < 0.0) {
+        monitor->prev = current;
+        return 0;
+    }
 
     usage->total_usage = total_usage;
-    usage->cpu_count = second.count;
 
-    for (unsigned int i = 0; i < second.count; i++) {
-        double value = calculate_usage(
-            first.logical[i],
-            second.logical[i]
-        );
+    for (unsigned int i = 0; i < current.count; i++) {
+        double value = calculate_usage(monitor->prev.logical[i],
+                                       current.logical[i]);
 
-        if (value < 0.0) {
-            fprintf(stderr, "Failed to calculate CPU %u usage.\n", i);
-            return -1;
-        }
-
-        usage->cpu_usage[i] = value;
+        usage->cpu_usage[i] = value < 0.0 ? 0.0 : value;
     }
+
+    monitor->prev = current;
 
     return 0;
 }
