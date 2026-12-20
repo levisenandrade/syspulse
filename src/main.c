@@ -26,7 +26,6 @@ int main(void) {
         return 1;
     }
 
-    /* A primeira leitura e so referencia; o uso vem da diferenca. */
     cpu_monitor_init(&cpu_monitor);
 
     if (cpu_monitor_update(&cpu_monitor, &cpu_usage) != 0) {
