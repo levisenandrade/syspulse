@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include <unistd.h>
 #include "uptime.h"
 #include "meminfo.h"
 #include "cpuinfo.h"
@@ -7,12 +8,11 @@
 #define KIB_PER_GIB 1048576.0
 
 int main(void) {
-    printf("SysPulse v0.1.0\n\n");
-
     UptimeInfo uptime;
     MemoryInfo memory;
     CPUInfo cpu;
     CPUUsage cpu_usage;
+    CPUMonitor cpu_monitor;
 
     if (get_uptime(&uptime) != 0) {
         return 1;
@@ -26,9 +26,20 @@ int main(void) {
         return 1;
     }
 
-    if (get_cpu_usage(&cpu_usage) != 0) {
+    /* A primeira leitura e so referencia; o uso vem da diferenca. */
+    cpu_monitor_init(&cpu_monitor);
+
+    if (cpu_monitor_update(&cpu_monitor, &cpu_usage) != 0) {
         return 1;
     }
+
+    sleep(1);
+
+    if (cpu_monitor_update(&cpu_monitor, &cpu_usage) != 0) {
+        return 1;
+    }
+
+    printf("SysPulse v0.1.0\n\n");
 
     printf("SYSTEM\n");
 
