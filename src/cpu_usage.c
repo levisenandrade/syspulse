@@ -148,7 +148,7 @@ int cpu_monitor_update(CPUMonitor *monitor, CPUUsage *usage) {
     for (unsigned int i = 0; i < current.count; i++) {
         double value = calculate_usage(monitor->prev.logical[i],
                                        current.logical[i]);
-
+        
         usage->cpu_usage[i] = value < 0.0 ? 0.0 : value;
     }
 
