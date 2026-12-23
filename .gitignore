@@ -10,3 +10,6 @@ build/
 # Debug artifacts
 *.core
 core
+
+# VS Code output
+src/output/
