@@ -5,29 +5,11 @@
 #include <string.h>
 
 #include "hwmon.h"
+#include "sysfs.h"
 
 #define HWMON_ROOT "/sys/class/hwmon"
 #define DIR_PATH_LENGTH 512
 #define PATH_LENGTH 1024
-
-static int read_line(const char *path, char *buffer, size_t size) {
-    FILE *file = fopen(path, "r");
-
-    if (file == NULL) {
-        return -1;
-    }
-
-    if (fgets(buffer, (int) size, file) == NULL) {
-        fclose(file);
-        return -1;
-    }
-
-    fclose(file);
-
-    buffer[strcspn(buffer, "\n")] = '\0';
-
-    return 0;
-}
 
 static int parse_temp_input_name(const char *name, unsigned int *index) {
     unsigned int n;
@@ -73,7 +55,7 @@ static void read_chip(const char *root, const char *dir_name,
 
     snprintf(path, sizeof(path), "%s/name", dir_path);
 
-    if (read_line(path, chip, sizeof(chip)) != 0) {
+    if (sysfs_read_line(path, chip, sizeof(chip)) != 0) {
         snprintf(chip, sizeof(chip), "%s", dir_name);
     }
 
@@ -97,7 +79,8 @@ static void read_chip(const char *root, const char *dir_name,
 
         snprintf(path, sizeof(path), "%s/%s", dir_path, entry->d_name);
 
-        if (read_line(path, value_text, sizeof(value_text)) != 0) {
+        /* Some sensors fail to read (e.g. EIO): just skip them. */
+        if (sysfs_read_line(path, value_text, sizeof(value_text)) != 0) {
             continue;
         }
 
@@ -116,7 +99,7 @@ static void read_chip(const char *root, const char *dir_name,
 
         snprintf(path, sizeof(path), "%s/temp%u_label", dir_path, index);
 
-        if (read_line(path, sensor->label, sizeof(sensor->label)) != 0 ||
+        if (sysfs_read_line(path, sensor->label, sizeof(sensor->label)) != 0 ||
             sensor->label[0] == '\0') {
             snprintf(sensor->label, sizeof(sensor->label),
                      "temp%u", index);
