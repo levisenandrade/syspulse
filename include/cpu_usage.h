@@ -22,8 +22,6 @@ typedef struct {
     unsigned int count;
 } CPUData;
 
-/* Keeps the previous reading between calls. Initialize it with
-   cpu_monitor_init(). */
 typedef struct {
     CPUData prev;
     int has_prev;
@@ -31,9 +29,6 @@ typedef struct {
 
 void cpu_monitor_init(CPUMonitor *monitor);
 
-/* Reads /proc/stat and computes the usage since the previous call.
-   The first call only stores the reading and reports 0%.
-   It never blocks: the caller waits between calls. */
 int cpu_monitor_update(CPUMonitor *monitor, CPUUsage *usage);
 
 #endif
