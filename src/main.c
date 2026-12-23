@@ -3,6 +3,7 @@
 
 #include "cpu_usage.h"
 #include "cpuinfo.h"
+#include "hwmon.h"
 #include "meminfo.h"
 #include "ui.h"
 #include "uptime.h"
@@ -31,6 +32,7 @@ int main(void) {
     CPUInfo cpu;
     CPUUsage cpu_usage;
     CPUMonitor cpu_monitor;
+    TempInfo temps;
 
     if (get_cpu_info(&cpu) != 0) {
         return 1;
@@ -41,7 +43,7 @@ int main(void) {
     install_signal_handlers();
 
     if (ui_init() != 0) {
-        fprintf(stderr, "Falha ao iniciar a interface.\n");
+        fprintf(stderr, "Failed to start the interface.\n");
         return 1;
     }
 
@@ -50,12 +52,13 @@ int main(void) {
     while (running) {
         if (get_uptime(&uptime) != 0 ||
             get_memory(&memory) != 0 ||
+            get_temperatures(&temps) != 0 ||
             cpu_monitor_update(&cpu_monitor, &cpu_usage) != 0) {
             status = 1;
             break;
         }
 
-        ui_draw(&uptime, &memory, &cpu, &cpu_usage);
+        ui_draw(&uptime, &memory, &cpu, &cpu_usage, &temps);
 
         int key = ui_wait_key(REFRESH_MS);
 
@@ -67,7 +70,7 @@ int main(void) {
     ui_shutdown();
 
     if (status != 0) {
-        fprintf(stderr, "Falha ao ler os dados do sistema.\n");
+        fprintf(stderr, "Failed to read system data.\n");
     }
 
     return status;
