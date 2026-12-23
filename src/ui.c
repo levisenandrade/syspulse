@@ -1,4 +1,5 @@
 #include <ncurses.h>
+#include <string.h>
 
 #include "ui.h"
 
@@ -7,9 +8,18 @@
 
 enum { PAIR_OK = 1, PAIR_WARN, PAIR_CRIT, PAIR_TITLE };
 
+#define TEMP_WARN_C 70.0
+#define TEMP_CRIT_C 85.0
+
 static int bar_color(double percent) {
     if (percent >= 90.0) return PAIR_CRIT;
     if (percent >= 70.0) return PAIR_WARN;
+    return PAIR_OK;
+}
+
+static int temp_color(double celsius) {
+    if (celsius >= TEMP_CRIT_C) return PAIR_CRIT;
+    if (celsius >= TEMP_WARN_C) return PAIR_WARN;
     return PAIR_OK;
 }
 
@@ -64,7 +74,8 @@ int ui_wait_key(int interval_ms) {
 void ui_draw(const UptimeInfo *uptime,
              const MemoryInfo *memory,
              const CPUInfo *cpu,
-             const CPUUsage *usage) {
+             const CPUUsage *usage,
+             const TempInfo *temps) {
     int row = 0;
 
     erase();
@@ -72,10 +83,10 @@ void ui_draw(const UptimeInfo *uptime,
     attron(COLOR_PAIR(PAIR_TITLE) | A_BOLD);
     mvprintw(row++, 0, "SysPulse v0.1.0");
     attroff(COLOR_PAIR(PAIR_TITLE) | A_BOLD);
-    mvprintw(row - 1, 20, "(q para sair)");
+    mvprintw(row - 1, 20, "(press q to quit)");
     row++;
 
-    mvprintw(row++, 0, "SISTEMA");
+    mvprintw(row++, 0, "SYSTEM");
     mvprintw(row++, 2, "Uptime: %ldd %02dh %02dm %02ds",
              uptime->days, uptime->hours,
              uptime->minutes, uptime->seconds);
@@ -83,8 +94,8 @@ void ui_draw(const UptimeInfo *uptime,
 
     mvprintw(row++, 0, "CPU");
     mvprintw(row++, 2, "%s",
-             cpu->model[0] != '\0' ? cpu->model : "Modelo desconhecido");
-    mvprintw(row++, 2, "%u nucleos fisicos / %u logicos",
+             cpu->model[0] != '\0' ? cpu->model : "Unknown model");
+    mvprintw(row++, 2, "%u physical cores / %u logical CPUs",
              cpu->physical_cores, cpu->logical_cpus);
     draw_bar(row++, 2, "Total", usage->total_usage);
 
@@ -104,6 +115,30 @@ void ui_draw(const UptimeInfo *uptime,
              (double)memory->swap_used / KIB_PER_GIB,
              (double)memory->swap_total / KIB_PER_GIB);
     draw_bar(row++, 2, "Swap", memory->swap_usage_percent);
+    row++;
+
+    mvprintw(row++, 0, "TEMPERATURES");
+
+    if (temps->count == 0) {
+        mvprintw(row++, 2, "No sensors found");
+    }
+
+    const char *last_chip = NULL;
+
+    for (unsigned int i = 0; i < temps->count; i++) {
+        const TempSensor *sensor = &temps->sensors[i];
+
+        if (last_chip == NULL || strcmp(last_chip, sensor->chip) != 0) {
+            mvprintw(row++, 2, "%s", sensor->chip);
+            last_chip = sensor->chip;
+        }
+
+        mvprintw(row, 4, "%-20s", sensor->label);
+        attron(COLOR_PAIR(temp_color(sensor->celsius)));
+        printw("%6.1f C", sensor->celsius);
+        attroff(COLOR_PAIR(temp_color(sensor->celsius)));
+        row++;
+    }
 
     refresh();
 }
