@@ -75,7 +75,8 @@ void ui_draw(const UptimeInfo *uptime,
              const MemoryInfo *memory,
              const CPUInfo *cpu,
              const CPUUsage *usage,
-             const TempInfo *temps) {
+             const TempInfo *temps,
+             const GPUInfo *gpus) {
     int row = 0;
 
     erase();
@@ -115,6 +116,39 @@ void ui_draw(const UptimeInfo *uptime,
              (double)memory->swap_used / KIB_PER_GIB,
              (double)memory->swap_total / KIB_PER_GIB);
     draw_bar(row++, 2, "Swap", memory->swap_usage_percent);
+    row++;
+
+    mvprintw(row++, 0, "GPU");
+
+    if (gpus->count == 0) {
+        mvprintw(row++, 2, "No GPU found");
+    }
+
+    for (unsigned int i = 0; i < gpus->count; i++) {
+        const GPUDevice *gpu = &gpus->devices[i];
+
+        mvprintw(row++, 2, "GPU %u (%s)", gpu->card_id,
+                 gpu_vendor_name(gpu->vendor));
+
+        if (gpu->has_core_clock) {
+            mvprintw(row++, 4, "Core clock:   %7.0f MHz", gpu->core_mhz);
+        }
+
+        if (gpu->has_mem_clock) {
+            mvprintw(row++, 4, "Memory clock: %7.0f MHz", gpu->mem_mhz);
+        }
+
+        if (gpu->has_busy) {
+            draw_bar(row++, 4, "Load", gpu->busy_percent);
+        }
+
+        if (!gpu->has_core_clock && !gpu->has_mem_clock &&
+            !gpu->has_busy) {
+            mvprintw(row++, 4, gpu->vendor == GPU_VENDOR_NVIDIA
+                         ? "Not supported yet (needs NVML)"
+                         : "No readable counters");
+        }
+    }
     row++;
 
     mvprintw(row++, 0, "TEMPERATURES");
