@@ -3,6 +3,7 @@
 
 #include "cpu_usage.h"
 #include "cpuinfo.h"
+#include "gpu.h"
 #include "hwmon.h"
 #include "meminfo.h"
 #include "ui.h"
@@ -33,6 +34,7 @@ int main(void) {
     CPUUsage cpu_usage;
     CPUMonitor cpu_monitor;
     TempInfo temps;
+    GPUInfo gpus;
 
     if (get_cpu_info(&cpu) != 0) {
         return 1;
@@ -53,12 +55,13 @@ int main(void) {
         if (get_uptime(&uptime) != 0 ||
             get_memory(&memory) != 0 ||
             get_temperatures(&temps) != 0 ||
+            get_gpu_info(&gpus) != 0 ||
             cpu_monitor_update(&cpu_monitor, &cpu_usage) != 0) {
             status = 1;
             break;
         }
 
-        ui_draw(&uptime, &memory, &cpu, &cpu_usage, &temps);
+        ui_draw(&uptime, &memory, &cpu, &cpu_usage, &temps, &gpus);
 
         int key = ui_wait_key(REFRESH_MS);
 
